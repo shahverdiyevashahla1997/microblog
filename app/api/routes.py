@@ -1,12 +1,13 @@
+
 import os
 import uuid
 
-from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, status, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy.orm import Session
 
+from app import schemas, services
 from app.database import get_db
 from app.dependencies import get_current_user
-from app import services, schemas
 from app.models import User
 
 router = APIRouter()
@@ -14,6 +15,7 @@ root_router = APIRouter()
 
 
 # ------------------------------------------------------------------ tweets
+
 
 @router.post("/tweets", response_model=schemas.CreateTweetResponse)
 def create_tweet(
@@ -35,16 +37,25 @@ def delete_tweet(
 ):
     try:
         services.delete_tweet(db, tweet_id, user.id)
-    except ValueError:
+    except ValueError as err:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail={"result": False, "error_type": "NotFoundError", "error_message": "Tweet not found"},
-        )
-    except PermissionError:
+            detail={
+                "result": False,
+                "error_type": "NotFoundError",
+                "error_message": "Tweet not found",
+            },
+        ) from err
+    except PermissionError as err:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail={"result": False, "error_type": "PermissionError", "error_message": "You can only delete your own tweets"},
-        )
+            detail={
+                "result": False,
+                "error_type": "PermissionError",
+                "error_message": "You can only delete your own tweets",
+            },
+        ) from err
+
     return {"result": True}
 
 
@@ -56,7 +67,11 @@ def get_tweets_feed(
     db: Session = Depends(get_db),
 ):
     feed = services.get_feed(db, user.id, offset=offset, limit=limit)
-    return {"result": True, "tweets": feed["tweets"], "allTweetsCount": feed["allTweetsCount"]}
+    return {
+        "result": True,
+        "tweets": feed["tweets"],
+        "allTweetsCount": feed["allTweetsCount"],
+    }
 
 
 @root_router.patch("/tweets")
@@ -67,27 +82,43 @@ def edit_tweet(
 ):
     tweet_id = payload.get("id")
     content = payload.get("tweet_data") or payload.get("content", "")
+
     if not tweet_id:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail={"result": False, "error_type": "ValidationError", "error_message": "Tweet id is required"},
+            detail={
+                "result": False,
+                "error_type": "ValidationError",
+                "error_message": "Tweet id is required",
+            },
         )
+
     try:
         tweet = services.edit_tweet(db, int(tweet_id), content, user.id)
-    except ValueError:
+    except ValueError as err:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail={"result": False, "error_type": "NotFoundError", "error_message": "Tweet not found"},
-        )
-    except PermissionError:
+            detail={
+                "result": False,
+                "error_type": "NotFoundError",
+                "error_message": "Tweet not found",
+            },
+        ) from err
+    except PermissionError as err:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail={"result": False, "error_type": "PermissionError", "error_message": "You can only edit your own tweets"},
-        )
+            detail={
+                "result": False,
+                "error_type": "PermissionError",
+                "error_message": "You can only edit your own tweets",
+            },
+        ) from err
+
     return {"result": True, "tweet_id": tweet.id}
 
 
 # ------------------------------------------------------------------ likes
+
 
 @router.post("/tweets/{tweet_id}/likes")
 def like_tweet(
@@ -97,11 +128,16 @@ def like_tweet(
 ):
     try:
         services.like_tweet(db, tweet_id, user.id)
-    except ValueError:
+    except ValueError as err:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail={"result": False, "error_type": "NotFoundError", "error_message": "Tweet not found"},
-        )
+            detail={
+                "result": False,
+                "error_type": "NotFoundError",
+                "error_message": "Tweet not found",
+            },
+        ) from err
+
     return {"result": True}
 
 
@@ -113,15 +149,21 @@ def unlike_tweet(
 ):
     try:
         services.unlike_tweet(db, tweet_id, user.id)
-    except ValueError:
+    except ValueError as err:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail={"result": False, "error_type": "NotFoundError", "error_message": "Tweet not found"},
-        )
+            detail={
+                "result": False,
+                "error_type": "NotFoundError",
+                "error_message": "Tweet not found",
+            },
+        ) from err
+
     return {"result": True}
 
 
 # ------------------------------------------------------------------ follows
+
 
 @router.post("/users/{user_id}/follow")
 def follow_user(
@@ -131,17 +173,28 @@ def follow_user(
 ):
     try:
         services.follow_user(db, user.id, user_id)
-    except ValueError as e:
-        error_message = str(e)
+    except ValueError as err:
+        error_message = str(err)
+
         if error_message == "Cannot follow yourself":
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail={"result": False, "error_type": "ValidationError", "error_message": error_message},
-            )
+                detail={
+                    "result": False,
+                    "error_type": "ValidationError",
+                    "error_message": error_message,
+                },
+            ) from err
+
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail={"result": False, "error_type": "NotFoundError", "error_message": error_message},
-        )
+            detail={
+                "result": False,
+                "error_type": "NotFoundError",
+                "error_message": error_message,
+            },
+        ) from err
+
     return {"result": True}
 
 
@@ -156,6 +209,7 @@ def unfollow_user(
 
 
 # ------------------------------------------------------------------ users
+
 
 @router.get("/users/me")
 def get_my_profile(
@@ -174,11 +228,16 @@ def get_user_profile(
 ):
     try:
         profile = services.get_user_profile(db, user_id)
-    except ValueError:
+    except ValueError as err:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail={"result": False, "error_type": "NotFoundError", "error_message": "User not found"},
-        )
+            detail={
+                "result": False,
+                "error_type": "NotFoundError",
+                "error_message": "User not found",
+            },
+        ) from err
+
     return {"result": True, "user": profile}
 
 
@@ -191,15 +250,21 @@ def edit_profile(
 ):
     try:
         profile = services.edit_profile(db, user.id, payload)
-    except ValueError:
+    except ValueError as err:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail={"result": False, "error_type": "NotFoundError", "error_message": "User not found"},
-        )
+            detail={
+                "result": False,
+                "error_type": "NotFoundError",
+                "error_message": "User not found",
+            },
+        ) from err
+
     return {"result": True, "user": profile}
 
 
 # ------------------------------------------------------------------ medias
+
 
 @router.post("/medias", response_model=schemas.UploadMediaResponse)
 def upload_media(

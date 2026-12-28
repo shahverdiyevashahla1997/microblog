@@ -1,4 +1,4 @@
-from fastapi import Header, HTTPException, status, Depends
+from fastapi import Depends, Header, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -20,4 +20,3 @@ def get_current_user(
             },
         )
     return user
-

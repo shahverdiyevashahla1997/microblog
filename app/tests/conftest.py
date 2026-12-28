@@ -1,13 +1,13 @@
-import os, pytest
+import os
+
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from app import models
 from app.database import Base, get_db
 from app.main import app
-from app import models
-
-import os
 
 TEST_DATABASE_URL = os.getenv(
     "DATABASE_URL",
@@ -67,9 +67,15 @@ def seed_users(db_session):
 def seed_follows(db_session, seed_users):
     """Подписки: Bob -> Alice, Charlie -> Alice, Alice -> Diana."""
     follows = [
-        models.Follow(follower_id=seed_users["bob"].id, followed_id=seed_users["alice"].id),
-        models.Follow(follower_id=seed_users["charlie"].id, followed_id=seed_users["alice"].id),
-        models.Follow(follower_id=seed_users["alice"].id, followed_id=seed_users["diana"].id),
+        models.Follow(
+            follower_id=seed_users["bob"].id, followed_id=seed_users["alice"].id
+        ),
+        models.Follow(
+            follower_id=seed_users["charlie"].id, followed_id=seed_users["alice"].id
+        ),
+        models.Follow(
+            follower_id=seed_users["alice"].id, followed_id=seed_users["diana"].id
+        ),
     ]
     db_session.add_all(follows)
     db_session.commit()
@@ -79,8 +85,12 @@ def seed_follows(db_session, seed_users):
 @pytest.fixture(scope="function")
 def seed_tweets(db_session, seed_users):
     """Тестовые твиты от Alice и Diana."""
-    t1 = models.Tweet(content="Привет! Это первый твит Алисы.", author_id=seed_users["alice"].id)
-    t2 = models.Tweet(content="Второй твит — на всякий случай.", author_id=seed_users["alice"].id)
+    t1 = models.Tweet(
+        content="Привет! Это первый твит Алисы.", author_id=seed_users["alice"].id
+    )
+    t2 = models.Tweet(
+        content="Второй твит — на всякий случай.", author_id=seed_users["alice"].id
+    )
     t3 = models.Tweet(content="Diana пишет твит!", author_id=seed_users["diana"].id)
     db_session.add_all([t1, t2, t3])
     db_session.commit()
@@ -94,7 +104,9 @@ def seed_tweets(db_session, seed_users):
 def seed_likes(db_session, seed_tweets):
     """Лайки: Charlie -> tweet1, Diana -> tweet1, Bob -> tweet2."""
     likes = [
-        models.Like(user_id=seed_tweets["charlie"].id, tweet_id=seed_tweets["tweet1"].id),
+        models.Like(
+            user_id=seed_tweets["charlie"].id, tweet_id=seed_tweets["tweet1"].id
+        ),
         models.Like(user_id=seed_tweets["diana"].id, tweet_id=seed_tweets["tweet1"].id),
         models.Like(user_id=seed_tweets["bob"].id, tweet_id=seed_tweets["tweet2"].id),
     ]

@@ -1,10 +1,10 @@
-﻿import os
+import os
 
 from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
-from app.api.routes import router, root_router
+from app.api.routes import root_router, router
 
 app = FastAPI(
     title="Microblog API",
@@ -26,7 +26,9 @@ if os.path.isdir(FRONTEND_DIR):
     for sub in ("css", "js", "img", "fonts"):
         sub_path = os.path.join(FRONTEND_DIR, sub)
         if os.path.isdir(sub_path):
-            app.mount(f"/{sub}", StaticFiles(directory=sub_path), name=f"frontend_{sub}")
+            app.mount(
+                f"/{sub}", StaticFiles(directory=sub_path), name=f"frontend_{sub}"
+            )
 
     @app.get("/{full_path:path}")
     async def serve_spa(full_path: str):
@@ -38,6 +40,7 @@ if os.path.isdir(FRONTEND_DIR):
             return FileResponse(index_path)
         return {"message": "Frontend not found. Place built files in frontend/dist/"}
 else:
+
     @app.get("/")
     def root():
         return {"message": "Microblog API is running. Docs at /docs"}

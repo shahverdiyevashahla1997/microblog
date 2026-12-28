@@ -36,9 +36,7 @@ def test_delete_own_tweet(client, seed_users):
         headers={"api-key": "test-alice"},
     )
     tweet_id = create.json()["tweet_id"]
-    resp = client.delete(
-        f"/api/tweets/{tweet_id}", headers={"api-key": "test-alice"}
-    )
+    resp = client.delete(f"/api/tweets/{tweet_id}", headers={"api-key": "test-alice"})
     assert resp.status_code == 200
     assert resp.json()["result"] is True
 
@@ -50,16 +48,12 @@ def test_delete_other_user_tweet(client, seed_users):
         headers={"api-key": "test-alice"},
     )
     tweet_id = create.json()["tweet_id"]
-    resp = client.delete(
-        f"/api/tweets/{tweet_id}", headers={"api-key": "test-bob"}
-    )
+    resp = client.delete(f"/api/tweets/{tweet_id}", headers={"api-key": "test-bob"})
     assert resp.status_code == 403
 
 
 def test_delete_nonexistent_tweet(client, seed_users):
-    resp = client.delete(
-        "/api/tweets/9999", headers={"api-key": "test-alice"}
-    )
+    resp = client.delete("/api/tweets/9999", headers={"api-key": "test-alice"})
     assert resp.status_code == 404
 
 

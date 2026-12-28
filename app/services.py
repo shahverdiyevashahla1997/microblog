@@ -1,10 +1,9 @@
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
 from app import models
-
 
 BASE_MEDIA_DIR = "uploads"
 os.makedirs(BASE_MEDIA_DIR, exist_ok=True)
@@ -15,33 +14,42 @@ DEFAULT_COVER = "https://picsum.photos/seed/cover{}/1500/500"
 
 # ------------------------------------------------------------------ seeding
 
+
 def seed_data(db: Session) -> None:
     if db.query(models.User).count() > 0:
         return
 
     alice = models.User(
-        username="Alice", nickname="@alice", api_key="test",
+        username="Alice",
+        nickname="@alice",
+        api_key="test",
         description="Frontend developer. Coffee enthusiast.",
         website="https://alice.dev",
         pic="https://i.pravatar.cc/300?u=alice",
         pic_cover="https://picsum.photos/seed/cover1/1500/500",
     )
     bob = models.User(
-        username="Bob", nickname="@bob", api_key="test2",
+        username="Bob",
+        nickname="@bob",
+        api_key="test2",
         description="Backend engineer. Python lover.",
         website="https://bob.dev",
         pic="https://i.pravatar.cc/300?u=bob",
         pic_cover="https://picsum.photos/seed/cover2/1500/500",
     )
     charlie = models.User(
-        username="Charlie", nickname="@charlie", api_key="test3",
+        username="Charlie",
+        nickname="@charlie",
+        api_key="test3",
         description="DevOps wizard. Kubernetes chef.",
         website="https://charlie.dev",
         pic="https://i.pravatar.cc/300?u=charlie",
         pic_cover="https://picsum.photos/seed/cover3/1500/500",
     )
     diana = models.User(
-        username="Diana", nickname="@diana", api_key="test4",
+        username="Diana",
+        nickname="@diana",
+        api_key="test4",
         description="UX designer. Creative mind.",
         website="https://diana.design",
         pic="https://i.pravatar.cc/300?u=diana",
@@ -50,11 +58,13 @@ def seed_data(db: Session) -> None:
     db.add_all([alice, bob, charlie, diana])
     db.commit()
 
-    db.add_all([
-        models.Follow(follower_id=bob.id, followed_id=alice.id),
-        models.Follow(follower_id=charlie.id, followed_id=alice.id),
-        models.Follow(follower_id=alice.id, followed_id=diana.id),
-    ])
+    db.add_all(
+        [
+            models.Follow(follower_id=bob.id, followed_id=alice.id),
+            models.Follow(follower_id=charlie.id, followed_id=alice.id),
+            models.Follow(follower_id=alice.id, followed_id=diana.id),
+        ]
+    )
     db.commit()
 
     t1 = models.Tweet(content="Hello! This is Alice first tweet.", author_id=alice.id)
@@ -63,11 +73,13 @@ def seed_data(db: Session) -> None:
     db.add_all([t1, t2, t3])
     db.commit()
 
-    db.add_all([
-        models.Like(user_id=charlie.id, tweet_id=t1.id),
-        models.Like(user_id=diana.id, tweet_id=t1.id),
-        models.Like(user_id=bob.id, tweet_id=t2.id),
-    ])
+    db.add_all(
+        [
+            models.Like(user_id=charlie.id, tweet_id=t1.id),
+            models.Like(user_id=diana.id, tweet_id=t1.id),
+            models.Like(user_id=bob.id, tweet_id=t2.id),
+        ]
+    )
     db.commit()
 
     print("Database seeded with test data.")
@@ -75,7 +87,10 @@ def seed_data(db: Session) -> None:
 
 # ------------------------------------------------------------------ tweets
 
-def create_tweet(db: Session, content: str, author_id: int, media_ids: list[int]) -> models.Tweet:
+
+def create_tweet(
+    db: Session, content: str, author_id: int, media_ids: list[int]
+) -> models.Tweet:
     tweet = models.Tweet(content=content, author_id=author_id)
     db.add(tweet)
     db.commit()
@@ -115,6 +130,7 @@ def edit_tweet(db: Session, tweet_id: int, content: str, user_id: int) -> models
 
 # ------------------------------------------------------------------ likes
 
+
 def like_tweet(db: Session, tweet_id: int, user_id: int) -> bool:
     tweet = db.query(models.Tweet).filter(models.Tweet.id == tweet_id).first()
     if not tweet:
@@ -152,6 +168,7 @@ def unlike_tweet(db: Session, tweet_id: int, user_id: int) -> bool:
 
 
 # ------------------------------------------------------------------ follows
+
 
 def follow_user(db: Session, follower_id: int, followed_id: int) -> bool:
     if follower_id == followed_id:
@@ -196,7 +213,10 @@ def unfollow_user(db: Session, follower_id: int, followed_id: int) -> bool:
 
 # ------------------------------------------------------------------ feed
 
-def get_feed(db: Session, user_id: int, offset: int = 0, limit: int | None = None) -> dict:
+
+def get_feed(
+    db: Session, user_id: int, offset: int = 0, limit: int | None = None
+) -> dict:
     user = db.query(models.User).filter(models.User.id == user_id).first()
     if not user:
         raise ValueError("User not found")
@@ -206,9 +226,7 @@ def get_feed(db: Session, user_id: int, offset: int = 0, limit: int | None = Non
         return {"tweets": [], "allTweetsCount": 0}
 
     all_tweets_count = (
-        db.query(models.Tweet)
-        .filter(models.Tweet.author_id.in_(following_ids))
-        .count()
+        db.query(models.Tweet).filter(models.Tweet.author_id.in_(following_ids)).count()
     )
 
     query = db.query(models.Tweet).filter(models.Tweet.author_id.in_(following_ids))
@@ -225,22 +243,26 @@ def get_feed(db: Session, user_id: int, offset: int = 0, limit: int | None = Non
     result: list[dict] = []
     for t in tweets:
         likes_list = [
-            {"user_id": like.user.id, "name": like.user.username}
-            for like in t.likes
+            {"user_id": like.user.id, "name": like.user.username} for like in t.likes
         ]
         attachments = [f"/{m.path}" for m in t.attachments]
-        result.append({
-            "id": t.id,
-            "content": t.content,
-            "stamp": t.created_at.isoformat() if t.created_at else datetime.utcnow().isoformat(),
-            "attachments": attachments,
-            "author": {"id": t.author.id, "name": t.author.username},
-            "likes": likes_list,
-        })
+        result.append(
+            {
+                "id": t.id,
+                "content": t.content,
+                "stamp": t.created_at.isoformat()
+                if t.created_at
+                else datetime.now(UTC).isoformat(),
+                "attachments": attachments,
+                "author": {"id": t.author.id, "name": t.author.username},
+                "likes": likes_list,
+            }
+        )
     return {"tweets": result, "allTweetsCount": all_tweets_count}
 
 
 # ------------------------------------------------------------------ profile
+
 
 def get_user_profile(db: Session, user_id: int) -> dict:
     user = db.query(models.User).filter(models.User.id == user_id).first()
@@ -248,12 +270,10 @@ def get_user_profile(db: Session, user_id: int) -> dict:
         raise ValueError("User not found")
 
     followers_list = [
-        {"id": f.follower.id, "name": f.follower.username}
-        for f in user.followers
+        {"id": f.follower.id, "name": f.follower.username} for f in user.followers
     ]
     following_list = [
-        {"id": f.followed.id, "name": f.followed.username}
-        for f in user.following
+        {"id": f.followed.id, "name": f.followed.username} for f in user.following
     ]
 
     return {
@@ -295,7 +315,10 @@ def edit_profile(db: Session, user_id: int, profile_data: dict) -> dict:
 
 # ------------------------------------------------------------------ media
 
-def save_media(db: Session, file_path: str, mime_type: str = "image/png") -> models.Media:
+
+def save_media(
+    db: Session, file_path: str, mime_type: str = "image/png"
+) -> models.Media:
     filename = os.path.basename(file_path)
     media = models.Media(
         filename=filename,

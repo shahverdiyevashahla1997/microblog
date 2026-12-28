@@ -1,8 +1,7 @@
-from sqlalchemy import (
-    Column, Integer, String, Text, ForeignKey, DateTime, Index
-)
-from sqlalchemy.orm import relationship
 from datetime import datetime
+
+from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy.orm import relationship
 
 from app.database import Base
 
@@ -24,9 +23,7 @@ class User(Base):
     tweets = relationship(
         "Tweet", back_populates="author", cascade="all, delete-orphan"
     )
-    likes = relationship(
-        "Like", back_populates="user", cascade="all, delete-orphan"
-    )
+    likes = relationship("Like", back_populates="user", cascade="all, delete-orphan")
 
     followers = relationship(
         "Follow",
@@ -56,9 +53,7 @@ class Tweet(Base):
     attachments = relationship(
         "Media", back_populates="tweet", cascade="all, delete-orphan"
     )
-    likes = relationship(
-        "Like", back_populates="tweet", cascade="all, delete-orphan"
-    )
+    likes = relationship("Like", back_populates="tweet", cascade="all, delete-orphan")
 
 
 class Like(Base):
@@ -116,4 +111,3 @@ class Media(Base):
     )
 
     tweet = relationship("Tweet", back_populates="attachments")
-

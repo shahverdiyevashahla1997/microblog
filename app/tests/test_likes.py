@@ -6,9 +6,7 @@ def test_like_tweet(client, seed_users):
     )
     tweet_id = create.json()["tweet_id"]
 
-    resp = client.post(
-        f"/api/tweets/{tweet_id}/likes", headers={"api-key": "test-bob"}
-    )
+    resp = client.post(f"/api/tweets/{tweet_id}/likes", headers={"api-key": "test-bob"})
     assert resp.status_code == 200
     assert resp.json()["result"] is True
 
@@ -22,9 +20,7 @@ def test_like_tweet_already_liked(client, seed_users):
     tweet_id = create.json()["tweet_id"]
 
     client.post(f"/api/tweets/{tweet_id}/likes", headers={"api-key": "test-bob"})
-    resp = client.post(
-        f"/api/tweets/{tweet_id}/likes", headers={"api-key": "test-bob"}
-    )
+    resp = client.post(f"/api/tweets/{tweet_id}/likes", headers={"api-key": "test-bob"})
     assert resp.status_code == 200
 
 
@@ -59,16 +55,12 @@ def test_unlike_not_liked(client, seed_users):
 
 
 def test_like_nonexistent_tweet(client, seed_users):
-    resp = client.post(
-        "/api/tweets/9999/likes", headers={"api-key": "test-bob"}
-    )
+    resp = client.post("/api/tweets/9999/likes", headers={"api-key": "test-bob"})
     assert resp.status_code == 404
 
 
 def test_unlike_nonexistent_tweet(client, seed_users):
-    resp = client.delete(
-        "/api/tweets/9999/likes", headers={"api-key": "test-bob"}
-    )
+    resp = client.delete("/api/tweets/9999/likes", headers={"api-key": "test-bob"})
     assert resp.status_code == 404
 
 
